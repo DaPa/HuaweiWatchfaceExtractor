@@ -1,15 +1,26 @@
 # Huawei Watchface Extractor
 
+Extracts images as numbered PNG files from `.hwt` archives or a `com.huawei.watchface` file. An archive can contain `com.huawei.watchface` at its root or inside a folder.
 
 ## Usage
-```
-Extract images from HWT or com.huawei.watchface file
-Simply drag & drop a file on executable
 
-Usage: HuaweiWatchFaceExtractor input [outputDir]
-        input     *.hwt or com.huawei.watchface file
-        outputDir optional output directory for extracted images. Defaults to <input>_extra
+Java 21 or later is required to run the executable.
+
+On Windows, double-click the executable to select an existing `.hwt` file. The picker starts in the executable's directory. The application attempts to hide its private console, but it may briefly appear or remain visible. Picker and extraction errors are shown in a dialog.
+
+Alternatively, drag and drop an input file onto the executable, or run it from a command prompt:
+
+```text
+HuaweiWatchfaceExtractor-1.0.2.exe input [outputDir]
 ```
+
+- `input`: an `.hwt` archive (extension is case-insensitive) or a `com.huawei.watchface` file.
+- `outputDir`: optional output directory. By default, images are written alongside the input to a directory named `<input>_extra`, including the input's extension.
+
+Use `-?` or `/?` for command-line help. Running without arguments from a command shell also displays help. Command-line extraction errors are logged to the console. Parsing errors after at least one image has been read are treated as the end of the image list, so a damaged file can produce partial output without an error dialog.
 
 ## Build
-Simply `mvn package`
+
+With JDK 21 and Maven installed, run `mvn package`. The build runs the tests and creates `target/HuaweiWatchfaceExtractor-1.0.2.exe` and a shaded JAR in `target`.
+
+GitHub Actions also builds the executable and stores it as a workflow artifact. When a release is published, the workflow builds its tag and attaches the executable to that release. Existing releases are not updated automatically; upload an executable manually or publish a new release after the workflow is in place.

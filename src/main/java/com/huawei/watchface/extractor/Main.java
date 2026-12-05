@@ -1,42 +1,171 @@
 package com.huawei.watchface.extractor;
 
 import java.io.File;
+import java.awt.GraphicsEnvironment;
+import java.util.Locale;
+import java.util.concurrent.atomic.AtomicReference;
+import javax.swing.JFileChooser;
+import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
+import javax.swing.filechooser.FileNameExtensionFilter;
+
+import com.sun.jna.Native;
+import com.sun.jna.Pointer;
+import com.sun.jna.win32.StdCallLibrary;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Extract images from *.hwt or com.huawei.watchface file
  */
 public class Main {
+    private static final Logger log = LoggerFactory.getLogger(Main.class);
+
     public Main() {
     }
 
     public static void main(String[] args) {
         File inputFile = null;
         File outputDir = null;
+        boolean interactive = false;
 
-        try {
+        if (args.length == 0) {
+            if (launchedDirectly() && !GraphicsEnvironment.isHeadless()) {
+                interactive = true;
+                hidePrivateConsole();
+                try {
+                    inputFile = chooseInputFile();
+                } catch (Exception e) {
+                    log.error("Failed to open file picker", e);
+                    JOptionPane.showMessageDialog(null, "Failed to open file picker: " + e,
+                            "Error", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+                if (inputFile == null) {
+                    return;
+                }
+                outputDir = defaultOutputDir(inputFile);
+            } else {
+                showHelp();
+                return;
+            }
+        } else {
             String input = args[0];
             if ("-?".equals(input) || "/?".equals(input)) {
                 showHelp();
-                System.exit(0);
+                return;
             } else {
                 inputFile = new File(input);
-                outputDir = new File(inputFile.getAbsolutePath() + "_extra");
+                outputDir = defaultOutputDir(inputFile);
 
                 if (args.length > 1) {
                     outputDir = new File(args[1]);
                 }
             }
-        } catch (ArrayIndexOutOfBoundsException e) {
-            showHelp();
-            System.exit(0);
         }
         try {
             new ImageExtractor().read(inputFile, outputDir);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Failed to extract images", e);
+            if (interactive) {
+                JOptionPane.showMessageDialog(null, "Failed to extract images: " + e,
+                        "Error", JOptionPane.ERROR_MESSAGE);
+            }
             System.exit(-1);
         }
         System.exit(0);
+    }
+
+    static File defaultOutputDir(File inputFile) {
+        return new File(inputFile.getAbsolutePath() + "_extra");
+    }
+
+    static boolean isHwtFile(File file) {
+        return file.isFile() && file.getName().toLowerCase(Locale.ROOT).endsWith(".hwt");
+    }
+
+    private interface Kernel32 extends StdCallLibrary {
+        Pointer GetConsoleWindow();
+        int GetConsoleProcessList(int[] processes, int count);
+    }
+
+    private interface User32 extends StdCallLibrary {
+        boolean ShowWindow(Pointer window, int command);
+    }
+
+    private static void hidePrivateConsole() {
+        if (!System.getProperty("os.name").startsWith("Windows")) {
+            return;
+        }
+        try {
+            Kernel32 kernel = Native.load("kernel32", Kernel32.class);
+            int[] processes = new int[3];
+            Pointer window = kernel.GetConsoleWindow();
+            if (window != null && kernel.GetConsoleProcessList(processes, processes.length) == 2) {
+                Native.load("user32", User32.class).ShowWindow(window, 0);
+            }
+        } catch (LinkageError | RuntimeException e) {
+            log.warn("Could not hide console window", e);
+        }
+    }
+
+    private static File chooseInputFile() throws Exception {
+        AtomicReference<File> selected = new AtomicReference<>();
+        String wrapper = ProcessHandle.current().parent()
+                .flatMap(process -> process.info().command()).orElse("");
+        File directory = pickerDirectory(wrapper, new File(System.getProperty("user.dir")));
+        SwingUtilities.invokeAndWait(() -> {
+            JFileChooser chooser = new JFileChooser(directory);
+            chooser.setDialogTitle("Select a watchface file");
+            chooser.setAcceptAllFileFilterUsed(false);
+            chooser.setFileFilter(new FileNameExtensionFilter("Watchface files (*.hwt)", "hwt"));
+            while (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
+                File file = chooser.getSelectedFile();
+                if (file != null && isHwtFile(file)) {
+                    selected.set(file);
+                    break;
+                }
+                JOptionPane.showMessageDialog(null, "Select an existing .hwt file.",
+                        "Invalid file", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+        return selected.get();
+    }
+
+    static File pickerDirectory(String wrapper, File fallback) {
+        if (!isWrapper(wrapper)) {
+            return fallback;
+        }
+        File parent = new File(wrapper).getAbsoluteFile().getParentFile();
+        return parent != null ? parent : fallback;
+    }
+
+    private static boolean launchedDirectly() {
+        return ProcessHandle.current().parent()
+                .map(wrapper -> shouldPause(wrapper.info().command().orElse(""),
+                        wrapper.parent().flatMap(process -> process.info().command()).orElse("")))
+                .orElse(false);
+    }
+
+    static boolean shouldPause(String wrapper, String launcher) {
+        return isWrapper(wrapper)
+                && !launcher.isEmpty()
+                && !isExecutable(launcher, "cmd.exe")
+                && !isExecutable(launcher, "powershell.exe")
+                && !isExecutable(launcher, "pwsh.exe")
+                && !isExecutable(launcher, "bash.exe")
+                && !isExecutable(launcher, "sh.exe");
+    }
+
+    private static boolean isWrapper(String wrapper) {
+        int separator = Math.max(wrapper.lastIndexOf('\\'), wrapper.lastIndexOf('/'));
+        String executable = wrapper.substring(separator + 1).toLowerCase(java.util.Locale.ROOT);
+        return executable.startsWith("huawei" + "watchface" + "extractor") && executable.endsWith(".exe");
+    }
+
+    static boolean isExecutable(String path, String name) {
+        int separator = Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/'));
+        return path.substring(separator + 1).equalsIgnoreCase(name);
     }
 
     private static void showHelp() {

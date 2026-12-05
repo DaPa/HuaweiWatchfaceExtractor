@@ -21,7 +21,7 @@ import org.slf4j.LoggerFactory;
  */
 public class ImageExtractor {
 
-    private Logger log = LoggerFactory.getLogger(getClass());
+    private final Logger log = LoggerFactory.getLogger(getClass());
 
     private final byte[] sign = new byte[]{85, 85, 85, 85};
     private Color currentColor;
@@ -29,28 +29,7 @@ public class ImageExtractor {
 
     public void read(File binFile, File outputDir) throws IOException {
 
-        DataInputStream dataIn = null;
-        ZipInputStream zis = null;
-
-        if (binFile.getName().endsWith(".hwt")) {
-            boolean foundEntry = false;
-            zis = new ZipInputStream(new FileInputStream(binFile));
-            ZipEntry zipEntry = zis.getNextEntry();
-            while (zipEntry != null && !foundEntry) {
-                if (zipEntry.getName().equals("com.huawei.watchface")) {
-                    dataIn = new DataInputStream(zis);
-                    foundEntry = true;
-                } else {
-                    zipEntry = zis.getNextEntry();
-                }
-            }
-            if (!foundEntry) {
-                log.error("The archive {} doesn't contain com.huawei.watchface file", binFile);
-                return;
-            }
-        } else {
-            dataIn = new DataInputStream(new FileInputStream(binFile));
-        }
+        DataInputStream dataIn = getDataIn(binFile);
         int signFlag = 0;
 
         for (int i = 0; (long) i < binFile.length(); ++i) {
@@ -62,7 +41,7 @@ public class ImageExtractor {
             }
 
             if (signFlag >= 4) {
-                log.info("sign position->" + i);
+                log.info("sign position->{}", i);
                 break;
             }
         }
@@ -71,17 +50,23 @@ public class ImageExtractor {
         dataIn.readByte();
         dataIn.readByte();
         dataIn.readByte();
-        outputDir.mkdir();
+        if (!outputDir.mkdir() && !outputDir.isDirectory()) {
+            throw new IOException("Failed to create output directory: " + outputDir);
+        }
         List<BufferedImage> imsList = new ArrayList<>();
         log.info("Start parsing pictures");
-        boolean errflag = false;
+        boolean errorFlag = false;
 
-        while (!errflag) {
+        while (!errorFlag) {
             try {
                 BufferedImage img = readImg(dataIn);
                 imsList.add(img);
             } catch (Exception var10) {
-                errflag = true;
+                if (imsList.isEmpty()) {
+                    dataIn.close();
+                    throw new IOException("Failed to parse the first image: " + var10, var10);
+                }
+                errorFlag = true;
             }
         }
 
@@ -93,11 +78,34 @@ public class ImageExtractor {
         }
 
         log.info("End of output pictures");
-        if (zis != null) {
-            zis.closeEntry();
-            zis.close();
-        }
         dataIn.close();
+    }
+
+    private static DataInputStream getDataIn(File binFile) throws IOException {
+        DataInputStream dataIn = null;
+        ZipInputStream zis = null;
+
+        if (binFile.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".hwt")) {
+            boolean foundEntry = false;
+            zis = new ZipInputStream(new FileInputStream(binFile));
+            ZipEntry zipEntry = zis.getNextEntry();
+            while (zipEntry != null && !foundEntry) {
+                if (!zipEntry.isDirectory() && (zipEntry.getName().equals("com.huawei.watchface")
+                        || zipEntry.getName().endsWith("/com.huawei.watchface"))) {
+                    dataIn = new DataInputStream(zis);
+                    foundEntry = true;
+                } else {
+                    zipEntry = zis.getNextEntry();
+                }
+            }
+            if (!foundEntry) {
+                zis.close();
+                throw new IOException("The archive " + binFile + " doesn't contain com.huawei.watchface file");
+            }
+        } else {
+            dataIn = new DataInputStream(new FileInputStream(binFile));
+        }
+        return dataIn;
     }
 
     private BufferedImage readImg(DataInputStream dataIn) throws IOException {
