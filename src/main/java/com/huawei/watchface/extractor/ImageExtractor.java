@@ -28,12 +28,17 @@ public class ImageExtractor {
     private int currentColorCount;
 
     public void read(File binFile, File outputDir) throws IOException {
+        try (DataInputStream dataIn = getDataIn(binFile)) {
+            readData(dataIn, outputDir);
+        }
+    }
 
-        DataInputStream dataIn = getDataIn(binFile);
+    private void readData(DataInputStream dataIn, File outputDir) throws IOException {
         int signFlag = 0;
+        long position = 0;
+        int tmp;
 
-        for (int i = 0; (long) i < binFile.length(); ++i) {
-            byte tmp = dataIn.readByte();
+        while ((tmp = dataIn.read()) != -1) {
             if (sign[signFlag] == tmp) {
                 ++signFlag;
             } else {
@@ -41,9 +46,13 @@ public class ImageExtractor {
             }
 
             if (signFlag >= 4) {
-                log.info("sign position->{}", i);
+                log.info("sign position->{}", position);
                 break;
             }
+            ++position;
+        }
+        if (signFlag < sign.length) {
+            throw new IOException("Unsupported watchface format or corrupt file: image marker not found");
         }
 
         dataIn.readByte();
@@ -63,7 +72,6 @@ public class ImageExtractor {
                 imsList.add(img);
             } catch (Exception var10) {
                 if (imsList.isEmpty()) {
-                    dataIn.close();
                     throw new IOException("Failed to parse the first image: " + var10, var10);
                 }
                 errorFlag = true;
@@ -78,7 +86,6 @@ public class ImageExtractor {
         }
 
         log.info("End of output pictures");
-        dataIn.close();
     }
 
     private static DataInputStream getDataIn(File binFile) throws IOException {

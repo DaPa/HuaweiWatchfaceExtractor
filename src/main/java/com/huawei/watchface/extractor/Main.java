@@ -27,11 +27,10 @@ public class Main {
     public static void main(String[] args) {
         File inputFile = null;
         File outputDir = null;
-        boolean interactive = false;
+        boolean interactive = showErrorDialog(launchedDirectly(), GraphicsEnvironment.isHeadless());
 
         if (args.length == 0) {
-            if (launchedDirectly() && !GraphicsEnvironment.isHeadless()) {
-                interactive = true;
+            if (interactive) {
                 hidePrivateConsole();
                 try {
                     inputFile = chooseInputFile();
@@ -78,6 +77,10 @@ public class Main {
 
     static File defaultOutputDir(File inputFile) {
         return new File(inputFile.getAbsolutePath() + "_extra");
+    }
+
+    static boolean showErrorDialog(boolean directlyLaunched, boolean headless) {
+        return directlyLaunched && !headless;
     }
 
     static boolean isHwtFile(File file) {

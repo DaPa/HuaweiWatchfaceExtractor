@@ -26,7 +26,7 @@ public class MainTest {
     }
     @Test
     public void pickerStartsBesideExecutableRatherThanWorkingDirectory() {
-        File executable = new File(new File(System.getProperty("java.io.tmpdir"), "app"), "HuaweiWatchfaceExtractor-1.0.2.exe").getAbsoluteFile();
+        File executable = new File(new File(System.getProperty("java.io.tmpdir"), "app"), "HuaweiWatchfaceExtractor-1.0.3.exe").getAbsoluteFile();
         File fallback = new File(System.getProperty("java.io.tmpdir")).getAbsoluteFile();
         assertEquals(executable.getParentFile(), Main.pickerDirectory(executable.getPath(), fallback));
         assertEquals(fallback, Main.pickerDirectory("", fallback));
@@ -43,10 +43,17 @@ public class MainTest {
 
     @Test
     public void pausesForDirectLaunchButNotCommandShells() {
-        assertTrue(Main.shouldPause("C:\\app\\HuaweiWatchfaceExtractor-1.0.2.exe", "C:\\Windows\\explorer.exe"));
-        assertTrue(Main.shouldPause("C:\\app\\HuaweiWatchfaceExtractor-1.0.2.exe", "C:\\tools\\TOTALCMD64.EXE"));
-        assertFalse(Main.shouldPause("C:\\app\\HuaweiWatchfaceExtractor-1.0.2.exe", "C:\\Windows\\System32\\cmd.exe"));
-        assertFalse(Main.shouldPause("C:\\app\\HuaweiWatchfaceExtractor-1.0.2.exe", "C:\\tools\\pwsh.exe"));
+        assertTrue(Main.shouldPause("C:\\app\\HuaweiWatchfaceExtractor-1.0.3.exe", "C:\\Windows\\explorer.exe"));
+        assertTrue(Main.shouldPause("C:\\app\\HuaweiWatchfaceExtractor-1.0.3.exe", "C:\\tools\\TOTALCMD64.EXE"));
+        assertFalse(Main.shouldPause("C:\\app\\HuaweiWatchfaceExtractor-1.0.3.exe", "C:\\Windows\\System32\\cmd.exe"));
+        assertFalse(Main.shouldPause("C:\\app\\HuaweiWatchfaceExtractor-1.0.3.exe", "C:\\tools\\pwsh.exe"));
         assertFalse(Main.shouldPause("C:\\java\\java.exe", "C:\\Windows\\explorer.exe"));
+    }
+
+    @Test
+    public void desktopLaunchesShowErrorsEvenWithInputArguments() {
+        assertTrue(Main.showErrorDialog(true, false));
+        assertFalse(Main.showErrorDialog(false, false));
+        assertFalse(Main.showErrorDialog(true, true));
     }
 }
