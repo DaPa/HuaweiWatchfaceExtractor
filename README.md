@@ -6,12 +6,12 @@ Extracts images as numbered PNG files from `.hwt` archives or a `com.huawei.watc
 
 Java 21 or later is required to run the executable.
 
-On Windows, double-click the executable to select an existing `.hwt` file. The picker starts in the executable's directory. The application attempts to hide its private console, but it may briefly appear or remain visible. Picker and extraction errors are shown in a dialog.
+On Windows, double-click the executable to select an existing `.hwt` or `com.huawei.watchface` file. The picker starts in the executable's directory. The application attempts to hide its private console, but it may briefly appear or remain visible. Picker and extraction errors are shown in a dialog.
 
 Alternatively, open an associated `.hwt` file or drag and drop an input file onto the executable; extraction errors are shown in a dialog. You can also run it from a command prompt:
 
 ```text
-HuaweiWatchfaceExtractor-1.0.3.exe input [outputDir]
+HuaweiWatchfaceExtractor-1.0.4.exe input [outputDir]
 ```
 
 - `input`: an `.hwt` archive (extension is case-insensitive) or a `com.huawei.watchface` file.
@@ -23,6 +23,6 @@ Not all watchface formats are supported. If the image marker is absent, extracti
 
 ## Build
 
-With JDK 21 and Maven installed, run `mvn package`. The build runs the tests and creates `target/HuaweiWatchfaceExtractor-1.0.3.exe` and a shaded JAR in `target`.
+With JDK 21 and Maven installed, run `mvn package`. The build runs the tests and creates `target/HuaweiWatchfaceExtractor-1.0.4.exe` and a shaded JAR in `target`.
 
 GitHub Actions also builds the executable and stores it as a workflow artifact. When a release is published, the workflow builds its tag and attaches the executable to that release. Existing releases are not updated automatically; upload an executable manually or publish a new release after the workflow is in place.

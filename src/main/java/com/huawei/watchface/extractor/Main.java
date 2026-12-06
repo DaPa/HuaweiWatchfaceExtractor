@@ -7,7 +7,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
-import javax.swing.filechooser.FileNameExtensionFilter;
+import javax.swing.filechooser.FileFilter;
 
 import com.sun.jna.Native;
 import com.sun.jna.Pointer;
@@ -87,6 +87,10 @@ public class Main {
         return file.isFile() && file.getName().toLowerCase(Locale.ROOT).endsWith(".hwt");
     }
 
+    static boolean isWatchfaceFile(File file) {
+        return isHwtFile(file) || (file.isFile() && file.getName().equals("com.huawei.watchface"));
+    }
+
     private interface Kernel32 extends StdCallLibrary {
         Pointer GetConsoleWindow();
         int GetConsoleProcessList(int[] processes, int count);
@@ -121,14 +125,24 @@ public class Main {
             JFileChooser chooser = new JFileChooser(directory);
             chooser.setDialogTitle("Select a watchface file");
             chooser.setAcceptAllFileFilterUsed(false);
-            chooser.setFileFilter(new FileNameExtensionFilter("Watchface files (*.hwt)", "hwt"));
+            chooser.setFileFilter(new FileFilter() {
+                @Override
+                public boolean accept(File file) {
+                    return file.isDirectory() || isWatchfaceFile(file);
+                }
+
+                @Override
+                public String getDescription() {
+                    return "Watchface files (*.hwt, com.huawei.watchface)";
+                }
+            });
             while (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
                 File file = chooser.getSelectedFile();
-                if (file != null && isHwtFile(file)) {
+                if (file != null && isWatchfaceFile(file)) {
                     selected.set(file);
                     break;
                 }
-                JOptionPane.showMessageDialog(null, "Select an existing .hwt file.",
+                JOptionPane.showMessageDialog(null, "Select an existing .hwt or com.huawei.watchface file.",
                         "Invalid file", JOptionPane.ERROR_MESSAGE);
             }
         });

@@ -6,7 +6,7 @@
 
     <groupId>com.huawei.watchface.extractor</groupId>
     <artifactId>HuaweiWatchfaceExtractor</artifactId>
-    <version>1.0.3</version>
+    <version>1.0.4</version>
 
     <licenses>
         <license>
@@ -102,10 +102,10 @@
                                 <minVersion>21</minVersion>
                             </jre>
                             <versionInfo>
-                                <fileVersion>1.0.3.0</fileVersion>
+                                <fileVersion>1.0.4.0</fileVersion>
                                 <txtFileVersion>${project.version}</txtFileVersion>
                                 <fileDescription>${project.name}</fileDescription>
-                                <productVersion>1.0.3.0</productVersion>
+                                <productVersion>1.0.4.0</productVersion>
                                 <txtProductVersion>${project.version}</txtProductVersion>
                                 <copyright>GPLv3</copyright>
                                 <productName>${project.name}</productName>
